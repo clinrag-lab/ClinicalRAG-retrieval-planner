@@ -91,7 +91,15 @@ from clinrag.sources.tokens import count_tokens
 from clinrag.workload.schema import WorkloadQuestion, read_jsonl
 
 ROUTERS: tuple[str, ...] = (
-    "oracle", "p1", "p2_tfidf", "p2_bge", "query_all", "always_filter_first", "always_search_first",
+    "oracle",
+    "p1",
+    "p2_tfidf",
+    "p2_bge",
+    "query_all",
+    "always_filter_first",
+    "always_search_first",
+    "llm_router",
+    "vector_only",
 )
 FIXTURE_DIR = Path("tests/fixtures")
 DEMO_TABLES = Path("data/mimic-iv-demo")
@@ -233,11 +241,21 @@ def build_router(
     tau: float,
     classifiers: dict[str, SourceClassifier] | None = None,
     probe_defaults: ProbeDefaults | None = None,
+    answerer: Answerer | None = None,
 ) -> Router:
     """Router for a CLI name. classifiers caches trained P2 models by featurizer.
 
     probe_defaults (no-probes ablation) applies to the cost-based routers, oracle and p2_*.
     """
+    if name == "vector_only":
+        from clinrag.baselines.vector_only import VectorOnlyRouter
+        return VectorOnlyRouter()
+    if name == "llm_router":
+        from clinrag.baselines.llm_router import LLMRouter
+        from clinrag.llm.llama import LlamaAnswerer
+        if not isinstance(answerer, LlamaAnswerer):
+            raise ValueError("llm_router requires --answerer llama")
+        return LLMRouter.from_answerer(answerer)
     if name == "oracle":
         return OracleCostRouter(sources, config, probe_defaults)
     if name == "p1":
@@ -321,12 +339,29 @@ def run_question(
     if repeats < 1:
         raise ValueError("repeats must be at least 1")
     spec = question.spec
+    execution_spec = (
+        replace(spec, note_hadm_id=None)
+        if label == "vector_only"
+        else spec
+    )
     decisions, runs = [], []
+    routing_stats = []
     for _ in range(repeats):
         clear_query_cache(sources)  # each execution pays its own first encode
         decision = router.decide(spec)
         decisions.append(decision)
-        runs.append(run_with_fallback(decision, sources, spec, config, max_fallbacks=max_fallbacks))
+        routing_stats.append((getattr(router, "last_prompt_tokens", 0),
+                              getattr(router, "last_output_tokens", 0),
+                              getattr(router, "last_parse_failed", False)))
+        runs.append(
+            run_with_fallback(
+                decision,
+                sources,
+                execution_spec,
+                config,
+                max_fallbacks=max_fallbacks,
+            )
+        )
     decision, run = decisions[0], runs[0]
     latencies = [r.total_latency_ms for r in runs]
     overheads = [d.planning_overhead_ms for d in decisions]
@@ -368,6 +403,11 @@ def run_question(
         "truncated": truncated,
         "answer_latency_ms": answer_ms,
     })
+    route_in, route_out, route_failed = routing_stats[0]
+    record.update({"routing_prompt_tokens": route_in, "routing_output_tokens": route_out,
+                   "routing_parse_failed": route_failed,
+                   "total_llm_input_tokens": route_in + prompt_tokens,
+                   "end_to_end_latency_ms": result.planning_overhead_ms + result.latency_ms + answer_ms})
     return record
 
 
@@ -522,7 +562,7 @@ def run_experiment(
     with (out / "results.jsonl").open("w", encoding="utf-8", newline="\n") as f:
         for name in router_names:
             start = time.perf_counter()
-            router = build_router(name, sources, config, workload_dir, tau, classifiers, probe_defaults)
+            router = build_router(name, sources, config, workload_dir, tau, classifiers, probe_defaults, answerer=answerer)
             for question in questions:
                 record = run_question(name, router, question, sources, config, repeats, answerer,
                                       max_fallbacks=0 if no_fallback else None)
@@ -544,7 +584,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--db", type=Path, default=None, help=f"with --sources duckdb* (default {DUCKDB_FILE})")
     parser.add_argument("--workload", type=Path, default=Path("data/workload"), help="directory with dev.jsonl and test.jsonl")
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
-    parser.add_argument("--routers", nargs="+", choices=ROUTERS, default=[r for r in ROUTERS if r != "p2_bge"])
+    parser.add_argument("--routers", nargs="+", choices=ROUTERS, default=[
+        r for r in ROUTERS
+        if r not in ("p2_bge", "llm_router", "vector_only")
+    ])
     parser.add_argument("--tau", type=float, default=0.5)
     parser.add_argument("--repeats", type=int, default=3, help="executions per question; median latency is kept")
     parser.add_argument("--config", type=Path, default=None, help="planner config YAML, e.g. outputs/calibrated_config.yaml")
@@ -576,6 +619,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> Path:
     args = parse_args(argv)
+    if "vector_only" in args.routers:
+        if args.sources not in ("faiss", "duckdb_faiss"):
+            raise ValueError(
+                "vector_only requires FAISS retrieval"
+            )
     config = load_planner_config(args.config) if args.config else PlannerConfig()
     out = args.out or Path("outputs/runs") / datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
