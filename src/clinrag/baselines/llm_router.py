@@ -171,10 +171,6 @@ class LLMRouter:
             {"role": "user", "content": question.text},
         ])
 
-        # Debug output to see what Llama actually returns
-        print("Question:", question.text)
-        print("Raw routing response:", repr(raw))
-
         # Reset the parse status for the current question.
         self.last_parse_failed = False
 
@@ -185,12 +181,10 @@ class LLMRouter:
         # Try to get the sources that were selected by Llama.
         try:
             predicted = parse_sources(raw)
-            print("Parsed sources:", sorted(predicted))
 
         # If we cannot parse the response then use all of the sources.
         # This allows the system to continue instead of failing.
-        except (ValueError, TypeError) as e:
-            print("Routing parse error:", str(e))
+        except (ValueError, TypeError):
             self.last_parse_failed = True
             predicted = ALL_SOURCES
 
