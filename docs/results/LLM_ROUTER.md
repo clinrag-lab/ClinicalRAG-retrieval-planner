@@ -13,13 +13,13 @@ truncated_rate: share of questions whose evidence was cut to max_context_tokens.
 
 | router | qclass | n | mean_recall | mean_tokens | mean_latency_ms | p95_latency_ms | mean_overhead_ms | fallback_rate | missed_source_rate | sources_queried | answer_accuracy | parse_failure_rate | truncated_rate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| llm_router | all | 171 | 0.904 | 700.409 | 3.474 | 8.209 | 426.434 | 0.000 | 0.023 | graph:0.21 notes:0.75 relational:0.71 | 0.666 | 0.000 | 0.000 |
+| llm_router | all | 171 | 0.910 | 700.871 | 3.102 | 7.316 | 218.910 | 0.000 | 0.012 | graph:0.22 notes:0.75 relational:0.72 | 0.669 | 0.000 | 0.000 |
 
 ## Per class
 
 | router | qclass | n | mean_recall | mean_tokens | mean_latency_ms | p95_latency_ms | mean_overhead_ms | fallback_rate | missed_source_rate | sources_queried | answer_accuracy | parse_failure_rate | truncated_rate |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| llm_router | A | 43 | 1.000 | 11.000 | 2.131 | 2.726 | 385.082 | 0.000 | 0.000 | graph:0.00 notes:0.00 relational:1.00 | 1.000 | 0.000 | 0.000 |
-| llm_router | B | 46 | 0.978 | 323.957 | 0.869 | 1.089 | 345.183 | 0.000 | 0.000 | graph:0.00 notes:1.00 relational:0.00 | 0.963 | 0.000 | 0.000 |
-| llm_router | C | 42 | 0.852 | 1278.524 | 6.445 | 11.032 | 507.588 | 0.000 | 0.000 | graph:0.00 notes:1.00 relational:1.00 | 0.362 | 0.000 | 0.000 |
-| llm_router | D | 40 | 0.770 | 1267.425 | 4.794 | 6.260 | 479.117 | 0.000 | 0.100 | graph:0.90 notes:1.00 relational:0.90 | 0.286 | 0.000 | 0.000 |
+| llm_router | A | 43 | 1.000 | 11.000 | 1.848 | 1.996 | 196.414 | 0.000 | 0.000 | graph:0.00 notes:0.00 relational:1.00 | 1.000 | 0.000 | 0.000 |
+| llm_router | B | 46 | 0.978 | 323.957 | 0.721 | 0.782 | 174.730 | 0.000 | 0.000 | graph:0.00 notes:1.00 relational:0.00 | 0.963 | 0.000 | 0.000 |
+| llm_router | C | 42 | 0.852 | 1278.524 | 5.766 | 10.331 | 264.730 | 0.000 | 0.000 | graph:0.00 notes:1.00 relational:1.00 | 0.358 | 0.000 | 0.000 |
+| llm_router | D | 40 | 0.795 | 1269.400 | 4.389 | 5.545 | 245.789 | 0.000 | 0.050 | graph:0.95 notes:1.00 relational:0.95 | 0.301 | 0.000 | 0.000 |
