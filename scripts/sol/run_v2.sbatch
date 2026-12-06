@@ -87,7 +87,7 @@ run_router() {
     shift 3
     local part="$RUN/$split_dir/parts/$router"
     if python -m clinrag.eval.sol_v2 complete --part "$part" --router "$router" --questions "$questions" \
-            --answerer llama --llm-dtype bf16; then
+            --answerer llama-3.1-8b-instruct --llm-dtype bf16; then
         echo "== $split_dir $router: already complete, skipped"
         return 0
     fi

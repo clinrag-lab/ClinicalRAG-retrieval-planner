@@ -306,7 +306,7 @@ def test_build_sources_duckdb_kind(tmp_path):
 
 # Fields that are timings, or derived from them; everything else must match.
 TIMING_FIELDS = {"latency_ms", "planning_overhead_ms", "latency_runs_ms", "overhead_runs_ms", "measured_cost",
-                 "answer_latency_ms"}
+                 "answer_latency_ms", "end_to_end_latency_ms"}
 
 
 def _strip_timings(record):
