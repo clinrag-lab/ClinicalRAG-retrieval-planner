@@ -55,6 +55,19 @@ All numbers are from the open MIMIC-IV Clinical Database Demo (275 admissions) w
 | Reusing one query embedding across probe and search, BGE + FAISS (results-demo-v1) | Retrieval time 57% to 62% lower for the cost-based and fixed-order routers (43% for query-all), end to end about a third lower, same results |
 | Ablations (results-demo-v1) | On the demo, the gains come from source selection and pre-filtering; removing the probes or the fallback changes recall by under 1 point |
 
+Baselines with the same Llama answer step, on the template test set (171 questions) and the paraphrase test set (684 questions). The LLM router asks Llama-3.1-8B-Instruct which sources a question needs; vector-only retrieves notes from a BGE + FAISS index and queries no other source. Their rows are from `docs/results/LLM_ROUTER*.md` and `docs/results/VECTOR*.md`, the P2 rows from the v2 run. End to end is planning plus retrieval plus answer generation per question.
+
+| Router | Test set | Answer score | Planning (ms) | End to end (ms) |
+|---|---|---|---|---|
+| P2 (classifier planner) | template | 0.672 | 4.0 | 377 |
+| LLM router | template | 0.669 | 218.9 | 596 |
+| Vector-only | template | 0.144 | under 0.1 | 394 |
+| P2 (classifier planner) | paraphrase | 0.614 | 4.6 | 353 |
+| LLM router | paraphrase | 0.633 | 231.1 | 635 |
+| Vector-only | paraphrase | 0.190 | under 0.1 | 388 |
+
+P2 plans about 50x faster than an LLM router with matching template accuracy and over a third lower end-to-end latency.
+
 ![Answer accuracy vs evidence tokens](docs/figures/fig8_accuracy_vs_tokens.png)
 ![Tokens vs recall](docs/figures/fig1_tokens_vs_recall.png)
 ![End to end on unseen phrasings](docs/figures/fig6_paraphrase_e2e.png)
