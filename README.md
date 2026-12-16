@@ -4,6 +4,8 @@ A query optimizer for retrieval-augmented generation over heterogeneous clinical
 
 Course research project for CSE 598 Data-Intensive Systems for Machine Learning, Arizona State University, Fall 2026.
 
+**Technical report:** [Cost-Aware Retrieval Planning for Clinical RAG (PDF)](docs/report/ClinicalRAG_Technical_Report.pdf), the final Phase 3 report with the full method, experiments and analysis.
+
 ## The problem
 
 Clinical questions often need more than one kind of data. A lab value lives in a table, the reason for a treatment lives in a free-text discharge note, and "any cardiovascular diagnosis" lives in the ICD code hierarchy. Most RAG systems either search a single vector index and miss what it can't hold, or query every source and send everything to the LLM. The second option is slow, expensive in tokens, and long contexts can hurt accuracy.
